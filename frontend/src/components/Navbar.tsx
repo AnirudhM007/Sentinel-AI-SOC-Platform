@@ -1,5 +1,3 @@
-import { Shield } from 'lucide-react';
-
 interface NavbarProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
@@ -15,9 +13,9 @@ export function Navbar({ activeTab, setActiveTab, mockMode }: NavbarProps) {
   return (
     <header className="sticky top-0 z-40 bg-canvas border-b border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-x-5 lg:h-16">
-        <button onClick={() => setActiveTab('dashboard')} className="flex items-center gap-2 py-3 text-lg tracking-tight font-semibold">
-          <Shield size={20} className="text-emerald-300" /> Sentinel AI
-        </button>
+        <a href="/" aria-label="Sentinel AI home" className="flex items-center gap-2 py-3 text-lg tracking-tight font-semibold">
+          <img src="/sentinel.svg" width="24" height="24" alt="" /> Sentinel AI
+        </a>
         <nav aria-label="Main" className="order-last lg:order-none flex w-full lg:w-auto gap-1 flex-wrap sm:flex-nowrap pb-2 lg:pb-0">
           {pages.map(([id, label]) => (
             <button key={id} aria-current={activeTab === id ? 'page' : undefined}

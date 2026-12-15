@@ -10,7 +10,9 @@ import { apiClient } from './api/client';
 import { Alert } from './types';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<string>('dashboard');
+  const [activeTab, setActiveTab] = useState(() =>
+    new URLSearchParams(window.location.search).get('open') === 'scenarios' ? 'scenarios' : 'dashboard'
+  );
   const [mockMode, setMockMode] = useState<boolean>(true);
   const [investigationContext, setInvestigationContext] = useState<{
     ml?: boolean;
@@ -34,6 +36,7 @@ export function App() {
 
   const handleNavigate = (tab: string, context?: any) => {
     if (tab === activeTab && !context) return;
+    if (window.location.search === '?open=scenarios') window.history.replaceState(null, '', '/dashboard');
     setInvestigationContext(context ?? {});
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'instant' });

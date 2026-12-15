@@ -13,38 +13,12 @@ export const BrutalBadge: React.FC<BrutalBadgeProps> = ({
   className = '',
   size = 'sm',
 }) => {
-  const getColorStyles = () => {
-    switch (color) {
-      case 'lime':
-        return 'bg-lime-400 text-black border-black';
-      case 'cyan':
-        return 'bg-cyan-400 text-black border-black';
-      case 'amber':
-        return 'bg-amber-400 text-black border-black';
-      case 'coral':
-        return 'bg-red-400 text-black border-black';
-      case 'purple':
-        return 'bg-purple-400 text-black border-black';
-      case 'white':
-        return 'bg-white text-black border-black';
-      case 'slate':
-      default:
-        return 'bg-zinc-800 text-zinc-200 border-black';
-    }
+  const tones = {
+    lime: 'text-emerald-300', cyan: 'text-sky-300', amber: 'text-amber-200',
+    coral: 'text-rose-300', purple: 'text-violet-300', slate: 'text-zinc-300', white: 'text-white',
   };
-
-  const sizeClass = size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm';
-
   return (
-    <span
-      className={`
-        inline-flex items-center font-mono font-bold uppercase tracking-wider
-        border-2 shadow-[2px_2px_0px_0px_#000000]
-        ${getColorStyles()}
-        ${sizeClass}
-        ${className}
-      `}
-    >
+    <span className={`inline-flex px-2 py-1 rounded-md font-sans font-medium bg-white/5 ${tones[color]} ${size === 'sm' ? 'text-xs' : 'text-sm'} ${className}`}>
       {children}
     </span>
   );

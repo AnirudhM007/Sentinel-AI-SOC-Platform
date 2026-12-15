@@ -8,12 +8,12 @@ import { ScenariosView } from './pages/ScenariosView';
 import { SettingsView } from './pages/SettingsView';
 import { apiClient } from './api/client';
 import { Alert } from './types';
-import { Shield, GitBranch, Cpu, Lock } from 'lucide-react';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<string>('dashboard');
   const [mockMode, setMockMode] = useState<boolean>(true);
   const [investigationContext, setInvestigationContext] = useState<{
+    ml?: boolean;
     investigation_id?: string;
     alert_id?: string;
     title?: string;
@@ -33,24 +33,20 @@ export function App() {
   }, []);
 
   const handleNavigate = (tab: string, context?: any) => {
-    if (context) {
-      setInvestigationContext(context);
-    }
+    if (tab === activeTab && !context) return;
+    setInvestigationContext(context ?? {});
     setActiveTab(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const handleStartAlertInvestigation = (alert: Alert) => {
-    setInvestigationContext({
-      alert_id: alert.alert_id,
-      title: `Investigation: ${alert.title}`
-    });
-    setActiveTab('investigation');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    handleNavigate('investigation', alert.investigation_id
+      ? { investigation_id: alert.investigation_id }
+      : { alert_id: alert.alert_id, title: alert.title });
   };
 
   return (
-    <div className="min-h-screen bg-[#0c0e14] text-zinc-100 flex flex-col selection:bg-lime-400 selection:text-black">
+    <div className="min-h-screen bg-canvas text-zinc-100 flex flex-col selection:bg-emerald-300 selection:text-black">
       {/* Top Navbar */}
       <Navbar
         activeTab={activeTab}
@@ -59,7 +55,7 @@ export function App() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {activeTab === 'dashboard' && (
           <Dashboard onNavigate={handleNavigate} />
         )}
@@ -69,7 +65,7 @@ export function App() {
         )}
 
         {activeTab === 'alerts' && (
-          <AlertsView onStartInvestigation={handleStartAlertInvestigation} />
+          <AlertsView initialML={investigationContext.ml} initialAlertId={investigationContext.alert_id} onStartInvestigation={handleStartAlertInvestigation} />
         )}
 
         {activeTab === 'investigation' && (
@@ -89,34 +85,6 @@ export function App() {
         )}
       </main>
 
-      {/* Retro Neubrutalist Footer */}
-      <footer className="bg-black border-t-4 border-black py-6 mt-12 font-mono text-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center space-x-2">
-            <div className="w-6 h-6 bg-lime-400 border border-black flex items-center justify-center text-black font-black">
-              S
-            </div>
-            <span className="font-bold tracking-wider text-white">
-              SENTINEL AI <span className="text-zinc-500">| AUTONOMOUS SOC THREAT INVESTIGATION PLATFORM</span>
-            </span>
-          </div>
-
-          <div className="flex items-center space-x-4 text-zinc-400 text-[11px]">
-            <span className="flex items-center">
-              <GitBranch className="w-3.5 h-3.5 mr-1 text-cyan-400" />
-              LangGraph Multi-Agent Engine
-            </span>
-            <span className="flex items-center">
-              <Cpu className="w-3.5 h-3.5 mr-1 text-purple-400" />
-              Scikit-learn Isolation Forest
-            </span>
-            <span className="flex items-center">
-              <Lock className="w-3.5 h-3.5 mr-1 text-lime-400" />
-              MITRE ATT&CK Enterprise
-            </span>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

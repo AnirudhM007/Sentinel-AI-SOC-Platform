@@ -1,250 +1,95 @@
-import { useEffect, useState, type FC } from 'react';
+import { useEffect, useState } from 'react';
+import { ArrowRight, FileUp, Play } from 'lucide-react';
 import { apiClient } from '../api/client';
-import { ScenarioMeta } from '../types';
-import { BrutalCard } from '../components/BrutalCard';
-import { BrutalButton } from '../components/BrutalButton';
-import { BrutalBadge } from '../components/BrutalBadge';
-import { Upload, Play, CheckCircle2, AlertCircle, FileText, ArrowRight } from 'lucide-react';
+import type { ScenarioMeta } from '../types';
 
-interface ScenariosViewProps {
-  onNavigate: (tab: string, context?: any) => void;
+interface ImportResult {
+  events_ingested?: number;
+  alerts_generated: number;
+  rule_alerts_count?: number;
+  ml_alerts_count?: number;
+  stats?: { format_detected: string; duplicates_dropped: number };
 }
 
-export const ScenariosView: FC<ScenariosViewProps> = ({ onNavigate }) => {
+export function ScenariosView({ onNavigate }: { onNavigate: (tab: string) => void }) {
   const [scenarios, setScenarios] = useState<ScenarioMeta[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
-  const [loadResult, setLoadResult] = useState<any | null>(null);
-
-  // File Upload state
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadResult, setUploadResult] = useState<any | null>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-
+  const [sample, setSample] = useState('');
+  const [file, setFile] = useState<File>();
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<ImportResult>();
+  const [error, setError] = useState('');
+  const [sampleError, setSampleError] = useState(false);
+  const selected = scenarios.find(s => s.id === sample);
   useEffect(() => {
-    const fetchScenarios = async () => {
-      try {
-        setLoading(true);
-        const data = await apiClient.getScenarios();
-        setScenarios(data);
-      } catch (err) {
-        console.error('Failed to load scenarios:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchScenarios();
+    apiClient.getScenarios().then(items => {
+      setScenarios(items);
+      setSample(items[0]?.id ?? '');
+    }).catch(() => setSampleError(true));
   }, []);
 
-  const handleLoadScenario = async (scId: string) => {
+  async function ingest(source: 'file' | 'sample') {
+    if (busy || (source === 'file' && !file)) return;
+    setBusy(true);
+    setResult(undefined);
+    setError('');
     try {
-      setActiveScenarioId(scId);
-      setLoadResult(null);
-      const res = await apiClient.loadScenario(scId);
-      setLoadResult(res.result);
-    } catch (err) {
-      console.error('Error loading scenario:', err);
-    } finally {
-      setActiveScenarioId(null);
-    }
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setSelectedFile(e.target.files[0]);
-      setUploadError(null);
-      setUploadResult(null);
-    }
-  };
-
-  const handleUpload = async () => {
-    if (!selectedFile) return;
-    try {
-      setUploading(true);
-      setUploadError(null);
-      const res = await apiClient.uploadLogs(selectedFile);
-      setUploadResult(res);
+      const data = source === 'sample' ? (await apiClient.loadScenario(sample)).result : await apiClient.uploadLogs(file!);
+      if (!data.events_ingested) setError('No events were imported. Check the file format and column names.');
+      else setResult(data);
     } catch (err: any) {
-      setUploadError(err.response?.data?.detail || err.message || 'Upload failed');
-    } finally {
-      setUploading(false);
-    }
-  };
+      setError(err.response?.data?.detail || 'Import failed. Check the file format and backend connection.');
+    } finally { setBusy(false); }
+  }
 
   return (
-    <div className="space-y-6 font-mono">
-      {/* Header Banner */}
-      <div className="bg-zinc-950 border-2 border-black p-4 shadow-[4px_4px_0px_0px_#000000]">
-        <h2 className="text-xl font-black text-white uppercase tracking-tight">
-          SAMPLE SECURITY SCENARIOS & RAW LOG INGESTION
-        </h2>
-        <p className="text-xs text-zinc-400 mt-1">
-          Demonstrate end-to-end multi-agent threat response using pre-canned realistic datasets or upload custom Linux/Windows/JSON/CSV logs.
-        </p>
+    <div className="space-y-6">
+      <header><h1 className="page-title">Import & demos</h1>
+        <p className="muted mt-1">Each import adds events to your local history. Loading the same sample again can create repeated alerts.</p>
+      </header>
+      <div className="grid md:grid-cols-2 gap-5">
+        <section className="panel p-4 sm:p-6 flex flex-col items-start gap-4">
+          <h2 className="section-title">Try a simulated scenario</h2>
+          {sampleError ? <p role="alert">Couldn’t load samples. Reopen this page to retry.</p> : <>
+            <select className="field w-full" aria-label="Demo scenario" value={sample} disabled={busy}
+              onChange={e => {setSample(e.target.value); setResult(undefined); setError('');}}>
+              {scenarios.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
+            </select>
+            <p className="muted flex-1">{selected?.description}</p>
+            <button className={file || result ? 'secondary' : 'action'} disabled={!selected || busy} onClick={() => ingest('sample')}><Play size={16}/>Load sample</button>
+          </>}
+        </section>
+        <section className="panel p-4 sm:p-6 flex flex-col items-start gap-4">
+          <h2 className="section-title">Upload a file</h2>
+          <p className="muted">Linux authentication logs, Windows event CSV, JSON, CSV or saved packet captures. Up to 10 MB.</p>
+          <input aria-label="Choose log or capture" type="file" disabled={busy} accept=".log,.txt,.csv,.json,.pcap,.pcapng,.cap"
+            className="w-full text-sm text-zinc-400 file:mr-3 file:px-3 file:py-2 file:bg-white/10 file:text-white file:rounded-lg file:cursor-pointer"
+            onChange={e => {setFile(e.target.files?.[0]); setResult(undefined); setError('');}}/>
+          <button className={file && !result ? 'action mt-auto' : 'secondary mt-auto'} disabled={!file || busy} onClick={() => ingest('file')}><FileUp size={16}/>Import file</button>
+        </section>
       </div>
-
-      {/* 5 Pre-Built Scenarios Grid */}
-      <div>
-        <h3 className="text-sm font-black text-lime-400 uppercase tracking-wider mb-3">
-          1-CLICK SYNTHETIC SECURITY SCENARIOS (CLEARLY LABELED SIMULATED):
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {scenarios.map((sc) => (
-            <div
-              key={sc.id}
-              className="bg-zinc-900 border-2 border-black p-4 shadow-[4px_4px_0px_0px_#000000] flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <BrutalBadge color="slate" size="sm">{sc.category}</BrutalBadge>
-                  <span className="text-[10px] bg-amber-400 text-black px-1.5 py-0.5 font-bold border border-black">
-                    SIMULATED
-                  </span>
-                </div>
-                <h4 className="text-white font-black text-sm mb-1">{sc.title}</h4>
-                <p className="text-zinc-300 text-xs mb-2 font-sans">{sc.description}</p>
-                <div className="text-[11px] text-zinc-500 mb-4">
-                  Source: <span className="text-cyan-400 font-bold">{sc.filename}</span>
-                </div>
-              </div>
-
-              <div>
-                <BrutalButton
-                  size="sm"
-                  variant="lime"
-                  icon={<Play className="w-3.5 h-3.5" />}
-                  className="w-full text-xs"
-                  onClick={() => handleLoadScenario(sc.id)}
-                  loading={activeScenarioId === sc.id}
-                >
-                  Load & Ingest Scenario
-                </BrutalButton>
-              </div>
-            </div>
-          ))}
+      {busy && <p role="status">Reading events and checking for alerts…</p>}
+      {error && <p className="text-amber-200" role="alert">{error}</p>}
+      {result && <section className="panel p-5 flex flex-wrap gap-4 items-center justify-between" role="status">
+        <div>
+          <h2 className="section-title">{result.events_ingested} events imported · {result.alerts_generated} alerts</h2>
+          <p className="muted">{result.rule_alerts_count} rule detections · {result.ml_alerts_count} ML anomalies
+            {result.stats && ` · ${result.stats.format_detected} · ${result.stats.duplicates_dropped} duplicates skipped`}</p>
         </div>
-      </div>
-
-      {/* Scenario Ingestion Result Box */}
-      {loadResult && (
-        <div className="bg-black border-2 border-lime-400 p-4 shadow-[4px_4px_0px_0px_#a3e635]">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-lime-400 font-black text-xs uppercase flex items-center">
-              <CheckCircle2 className="w-4 h-4 mr-1.5" />
-              SCENARIO LOADED: {loadResult.title}
-            </span>
-            <span className="text-zinc-400 text-xs">
-              {loadResult.events_ingested} Events Ingested | {loadResult.alerts_generated} Alerts Triggered
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs mb-3">
-            <div className="p-2 bg-zinc-900 border border-zinc-800">
-              <span className="text-zinc-500 block text-[10px]">RULE-BASED ALERTS:</span>
-              <span className="text-amber-400 font-bold">{loadResult.rule_alerts_count}</span>
-            </div>
-            <div className="p-2 bg-zinc-900 border border-zinc-800">
-              <span className="text-zinc-500 block text-[10px]">ISOLATION FOREST ANOMALIES:</span>
-              <span className="text-purple-400 font-bold">{loadResult.ml_alerts_count}</span>
-            </div>
-            <div className="p-2 bg-zinc-900 border border-zinc-800">
-              <span className="text-zinc-500 block text-[10px]">NEXT STEP:</span>
-              <span className="text-lime-400 font-bold">Inspect Alerts or Launch Agents</span>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-2">
-            <BrutalButton
-              size="sm"
-              variant="white"
-              onClick={() => onNavigate('logs')}
-            >
-              View Ingested Logs
-            </BrutalButton>
-            <BrutalButton
-              size="sm"
-              variant="lime"
-              icon={<ArrowRight className="w-3.5 h-3.5" />}
-              onClick={() => onNavigate('alerts')}
-            >
-              Go to Generated Alerts
-            </BrutalButton>
-          </div>
+        <div className="flex gap-2"><button className="secondary" onClick={() => onNavigate('logs')}>View logs</button>
+          <button className="action" onClick={() => onNavigate('alerts')}>View alerts <ArrowRight size={16}/></button></div>
+      </section>}
+      <details className="panel p-5 text-sm">
+        <summary className="font-medium">Supported formats and example headers</summary>
+        <div className="mt-4 space-y-3 text-zinc-300 break-words">
+          <p>Use UTF-8 text and dates like 2026-10-31 22:15:01. Unsupported dates can default to the import time.</p>
+          <p>Windows event CSV (export the fields first, .evtx files cannot be read directly)</p>
+          <code className="block break-all raw-data">TimeCreated,EventID,Computer,TargetUserName,IPAddress,ProcessName,CommandLine</code>
+          <p>For a generic CSV or JSON object, use these field names. Event types include AUTH_FAILURE and AUTH_SUCCESS.</p>
+          <code className="block break-all raw-data">timestamp,hostname,username,source_ip,destination_ip,event_type,status</code>
+          <p>Linux .log or .txt files work best with traditional syslog timestamps and SSH or sudo entries. Yearless timestamps use the current year.</p>
+          <p>Saved .pcap, .pcapng and .cap files have limited IPv4 support. Check parsed events in Logs before interpreting the result.</p>
         </div>
-      )}
-
-      {/* Custom Log Upload Section */}
-      <BrutalCard
-        headerTitle="CUSTOM SECURITY TELEMETRY INGESTION"
-        headerColor="cyan"
-        headerBadge="DRAG & DROP LOGS"
-      >
-        <p className="text-xs text-zinc-300 font-sans leading-relaxed mb-4">
-          Upload real enterprise security logs or raw packet captures. SENTINEL AI automatically detects the format (Linux auth/syslog, Windows Event CSV, SIEM JSON, and binary PCAP/PCAPNG with Deep Packet Inspection for DNS queries, TLS SNI, HTTP, and TCP/UDP streams), parses timestamps, normalizes fields into the unified schema, and triggers detection rules and ML anomaly scoring.
-        </p>
-
-        <div className="border-2 border-dashed border-zinc-700 bg-black p-6 text-center hover:border-lime-400 transition-colors">
-          <Upload className="w-8 h-8 text-zinc-500 mx-auto mb-2" />
-          <input
-            type="file"
-            id="logUploadInput"
-            className="hidden"
-            accept=".log,.txt,.csv,.json,.pcap,.pcapng,.cap"
-            onChange={handleFileChange}
-          />
-          <label
-            htmlFor="logUploadInput"
-            className="cursor-pointer font-mono text-xs font-bold text-lime-400 hover:underline"
-          >
-            {selectedFile ? `SELECTED: ${selectedFile.name} (${Math.round(selectedFile.size / 1024)} KB)` : 'CHOOSE REAL LOGS OR PACKET CAPTURE (.LOG, .CSV, .JSON, .PCAP, .PCAPNG)'}
-          </label>
-          <p className="text-[11px] text-zinc-500 mt-1">Supports live packet captures & logs up to 10 MB</p>
-        </div>
-
-        {selectedFile && (
-          <div className="mt-4 flex items-center justify-end space-x-2">
-            <BrutalButton
-              size="sm"
-              variant="slate"
-              onClick={() => setSelectedFile(null)}
-            >
-              Cancel
-            </BrutalButton>
-            <BrutalButton
-              size="sm"
-              variant="lime"
-              onClick={handleUpload}
-              loading={uploading}
-            >
-              Parse & Ingest Telemetry
-            </BrutalButton>
-          </div>
-        )}
-
-        {/* Upload Result / Error */}
-        {uploadError && (
-          <div className="mt-4 p-3 bg-red-950/60 border border-red-500 text-red-300 text-xs flex items-center">
-            <AlertCircle className="w-4 h-4 mr-2 text-red-400" />
-            <span>Upload Error: {uploadError}</span>
-          </div>
-        )}
-
-        {uploadResult && (
-          <div className="mt-4 p-4 bg-zinc-950 border border-lime-400 text-xs space-y-2">
-            <div className="text-lime-400 font-bold flex items-center">
-              <CheckCircle2 className="w-4 h-4 mr-1.5" />
-              File Ingested Successfully: {uploadResult.filename}
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-zinc-300">
-              <div>Format Detected: <span className="text-white font-bold">{uploadResult.stats?.format_detected}</span></div>
-              <div>Parsed Events: <span className="text-white font-bold">{uploadResult.events_ingested}</span></div>
-              <div>Duplicates Dropped: <span className="text-white font-bold">{uploadResult.stats?.duplicates_dropped}</span></div>
-              <div>Alerts Created: <span className="text-lime-400 font-bold">{uploadResult.alerts_generated}</span></div>
-            </div>
-          </div>
-        )}
-      </BrutalCard>
+      </details>
     </div>
   );
-};
+}

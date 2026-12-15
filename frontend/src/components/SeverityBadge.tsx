@@ -1,44 +1,16 @@
-import React from 'react';
+export const severityColors: Record<string, string> = {
+  CRITICAL: 'text-rose-300', HIGH: 'text-orange-300', MEDIUM: 'text-amber-200',
+  LOW: 'text-sky-300', INFORMATIONAL: 'text-zinc-400',
+};
 
-interface SeverityBadgeProps {
-  severity: string;
-  size?: 'sm' | 'md';
-  className?: string;
-}
-
-export const SeverityBadge: React.FC<SeverityBadgeProps> = ({
-  severity,
-  size = 'sm',
-  className = '',
-}) => {
-  const sev = (severity || 'INFORMATIONAL').toUpperCase();
-
-  const getStyle = () => {
-    switch (sev) {
-      case 'CRITICAL':
-        return 'bg-red-500 text-white border-black shadow-[2px_2px_0px_0px_#000000] animate-pulse';
-      case 'HIGH':
-        return 'bg-orange-400 text-black border-black shadow-[2px_2px_0px_0px_#000000]';
-      case 'MEDIUM':
-        return 'bg-amber-300 text-black border-black shadow-[2px_2px_0px_0px_#000000]';
-      case 'LOW':
-        return 'bg-lime-400 text-black border-black shadow-[2px_2px_0px_0px_#000000]';
-      case 'INFORMATIONAL':
-      default:
-        return 'bg-cyan-300 text-black border-black shadow-[2px_2px_0px_0px_#000000]';
-    }
-  };
-
-  const sizeClass = size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm';
-
+export function SeverityBadge({ severity, size = 'sm', className = '' }: {
+  severity: string; size?: 'sm' | 'md'; className?: string;
+}) {
+  const level = (severity || 'INFORMATIONAL').toUpperCase();
   return (
-    <span
-      className={`
-        inline-flex items-center font-mono font-black uppercase tracking-wider
-        border-2 ${getStyle()} ${sizeClass} ${className}
-      `}
-    >
-      {sev}
+    <span className={`inline-flex items-center gap-2 font-medium normal-case tracking-normal ${severityColors[level] ?? 'text-zinc-300'} ${size === 'md' ? 'text-sm' : 'text-xs'} ${className}`}>
+      <span className="size-1.5 bg-current rounded-full shrink-0" />
+      {level[0] + level.slice(1).toLowerCase()}
     </span>
   );
-};
+}

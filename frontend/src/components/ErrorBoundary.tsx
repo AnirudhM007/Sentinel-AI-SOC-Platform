@@ -26,22 +26,14 @@ export class ErrorBoundary extends React.Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-black text-white p-8 font-mono border-4 border-red-500 m-4">
-          <div className="bg-red-500 text-black px-4 py-2 font-black text-sm uppercase inline-block mb-4">
-            RENDER ERROR CAUGHT BY SENTINEL ERROR BOUNDARY
-          </div>
-          <h2 className="text-xl font-bold text-red-400 mb-2">
-            {this.state.error?.name}: {this.state.error?.message}
-          </h2>
-          <pre className="bg-zinc-900 p-4 border border-zinc-700 text-xs text-zinc-300 overflow-x-auto whitespace-pre-wrap">
-            {this.state.error?.stack}
-          </pre>
-          <button
-            onClick={() => window.location.reload()}
-            className="mt-4 px-4 py-2 bg-lime-400 text-black font-bold uppercase border-2 border-black"
-          >
-            Reload Page
-          </button>
+        <div className="panel max-w-2xl mx-auto mt-8 p-6 space-y-4">
+          <h1 className="section-title">Sentinel AI couldn’t display this page</h1>
+          <p className="body-copy">{this.state.error?.name} · {this.state.error?.message}</p>
+          <details className="muted">
+            <summary>Error details</summary>
+            <pre className="raw-data mt-3">{this.state.error?.stack}</pre>
+          </details>
+          <button onClick={() => window.location.reload()} className="action">Reload page</button>
         </div>
       );
     }

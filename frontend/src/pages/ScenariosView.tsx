@@ -11,7 +11,7 @@ interface ImportResult {
   stats?: { format_detected: string; duplicates_dropped: number };
 }
 
-export function ScenariosView({ onNavigate }: { onNavigate: (tab: string) => void }) {
+export function ScenariosView({ onNavigate, maxUpload }: { maxUpload?: number; onNavigate: (tab: string) => void }) {
   const [scenarios, setScenarios] = useState<ScenarioMeta[]>([]);
   const [sample, setSample] = useState('');
   const [file, setFile] = useState<File>();
@@ -44,7 +44,7 @@ export function ScenariosView({ onNavigate }: { onNavigate: (tab: string) => voi
   return (
     <div className="space-y-6">
       <header><h1 className="page-title">Import & demos</h1>
-        <p className="muted mt-1">Each import adds events to your local history. Loading the same sample again can create repeated alerts.</p>
+        <p className="muted mt-1">Each import adds events to your history. Loading the same sample again can create repeated alerts.</p>
       </header>
       <div className="grid md:grid-cols-2 gap-5">
         <section className="panel p-4 sm:p-6 flex flex-col items-start gap-4">
@@ -60,7 +60,7 @@ export function ScenariosView({ onNavigate }: { onNavigate: (tab: string) => voi
         </section>
         <section className="panel p-4 sm:p-6 flex flex-col items-start gap-4">
           <h2 className="section-title">Upload a file</h2>
-          <p className="muted">Linux authentication logs, Windows event CSV, JSON, CSV or saved packet captures. Up to 10 MB.</p>
+          <p className="muted">Linux authentication logs, Windows event CSV, JSON, CSV or saved packet captures. {maxUpload && `Up to ${maxUpload} MB.`}</p>
           <input aria-label="Choose log or capture" type="file" disabled={busy} accept=".log,.txt,.csv,.json,.pcap,.pcapng,.cap"
             className="w-full text-sm text-zinc-400 file:mr-3 file:px-3 file:py-2 file:bg-white/10 file:text-white file:rounded-lg file:cursor-pointer"
             onChange={e => {setFile(e.target.files?.[0]); setResult(undefined); setError('');}}/>

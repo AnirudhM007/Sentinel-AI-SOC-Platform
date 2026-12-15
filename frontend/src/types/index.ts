@@ -149,6 +149,7 @@ export interface ScenarioMeta {
 }
 
 export interface AppSettings {
+  read_only?: boolean;
   project_name: string;
   version: string;
   mock_mode: boolean;

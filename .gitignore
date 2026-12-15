@@ -77,3 +77,6 @@ Thumbs.db
 # Local helper script
 push_to_github.bat
 
+.env*
+!.env.example
+.vercel

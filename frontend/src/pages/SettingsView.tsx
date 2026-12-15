@@ -99,7 +99,8 @@ export const SettingsView: FC<SettingsViewProps> = ({ onSettingsUpdated }) => {
   return (
     <div className="space-y-6">
       <h1 className="page-title">Settings</h1>
-      <fieldset disabled={saving} className="grid md:grid-cols-2 gap-5 min-w-0">
+      {settings.read_only && <p className="muted">The deployment owner manages these settings.</p>}
+      <fieldset disabled={saving || settings.read_only} className="grid md:grid-cols-2 gap-5 min-w-0">
         <section className="panel p-5 space-y-4">
           <h2 className="section-title">Investigation reasoning</h2>
           <div className="tabs" role="group" aria-label="Reasoning provider">
@@ -142,7 +143,7 @@ export const SettingsView: FC<SettingsViewProps> = ({ onSettingsUpdated }) => {
       <div className="flex flex-wrap items-center justify-end gap-4">
         {error && <p className="text-amber-200 text-sm" role="alert">{error}</p>}
         {savedSuccess && <p className="muted" role="status">Settings saved</p>}
-        <button className="action" onClick={handleSave} disabled={saving}><Save size={16}/>{saving ? 'Saving…' : 'Save changes'}</button>
+        <button className="action" onClick={handleSave} disabled={saving || settings.read_only}><Save size={16}/>{saving ? 'Saving…' : 'Save changes'}</button>
       </div>
     </div>
   );

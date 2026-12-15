@@ -1,7 +1,7 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Optional
-from app.config import settings
+from app.config import HOSTED, settings
 
 router = APIRouter(prefix="/settings", tags=["Settings"])
 
@@ -18,6 +18,7 @@ class SettingsUpdateRequest(BaseModel):
 @router.get("")
 def get_current_settings():
     return {
+        "read_only": HOSTED,
         "project_name": settings.PROJECT_NAME,
         "version": settings.VERSION,
         "mock_mode": settings.MOCK_MODE,
@@ -34,6 +35,8 @@ def get_current_settings():
 
 @router.post("")
 def update_settings(req: SettingsUpdateRequest):
+    if HOSTED:
+        raise HTTPException(403, "Settings are managed by the deployment owner.")
     if req.mock_mode is not None:
         settings.MOCK_MODE = req.mock_mode
     if req.llm_provider is not None:

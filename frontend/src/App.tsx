@@ -13,6 +13,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState(() =>
     new URLSearchParams(window.location.search).get('open') === 'scenarios' ? 'scenarios' : 'dashboard'
   );
+  const [maxUpload, setMaxUpload] = useState<number>();
   const [mockMode, setMockMode] = useState<boolean>(true);
   const [investigationContext, setInvestigationContext] = useState<{
     ml?: boolean;
@@ -25,6 +26,7 @@ export function App() {
     try {
       const data = await apiClient.getSettings();
       setMockMode(data.mock_mode);
+      setMaxUpload(data.max_upload_size_mb);
     } catch (e) {
       console.warn('Backend server may not be running yet:', e);
     }
@@ -80,7 +82,7 @@ export function App() {
         )}
 
         {activeTab === 'scenarios' && (
-          <ScenariosView onNavigate={handleNavigate} />
+          <ScenariosView maxUpload={maxUpload} onNavigate={handleNavigate} />
         )}
 
         {activeTab === 'settings' && (

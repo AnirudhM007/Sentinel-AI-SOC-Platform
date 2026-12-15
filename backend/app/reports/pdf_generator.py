@@ -1,4 +1,3 @@
-import os
 from fpdf import FPDF
 from typing import Dict, Any
 
@@ -42,7 +41,7 @@ class SentinelPDFReport(FPDF):
         self.set_text_color(128, 128, 128)
         self.cell(0, 10, f'Page {self.page_no()} | CONFIDENTIAL & PRIVILEGED | SENTINEL AI SOC', 0, 0, 'C')
 
-def generate_incident_pdf(report: Dict[str, Any], output_path: str) -> str:
+def generate_incident_pdf(report: Dict[str, Any]) -> bytes:
     pdf = SentinelPDFReport(orientation='P', unit='mm', format='A4')
     pdf.set_auto_page_break(auto=True, margin=18)
     pdf.add_page()
@@ -130,12 +129,7 @@ def generate_incident_pdf(report: Dict[str, Any], output_path: str) -> str:
     # Section 7: Investigation Limitations
     _add_section(pdf, "7. Investigation Limitations", _clean_text(report.get("investigation_limitations", "None recorded.")))
 
-    # Ensure output dir exists if path contains directories
-    dirname = os.path.dirname(output_path)
-    if dirname:
-        os.makedirs(dirname, exist_ok=True)
-    pdf.output(output_path)
-    return output_path
+    return bytes(pdf.output())
 
 def _add_section(pdf: FPDF, title: str, content: str):
     pdf.set_font('Helvetica', 'B', 11)

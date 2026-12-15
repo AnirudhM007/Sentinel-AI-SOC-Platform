@@ -1,8 +1,8 @@
 import datetime
 from sqlalchemy import Column, Integer, String, Text, DateTime, Index
-from app.database import Base
+from app.database import Base, WorkspaceRecord
 
-class LogEvent(Base):
+class LogEvent(WorkspaceRecord, Base):
     __tablename__ = "log_events"
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)

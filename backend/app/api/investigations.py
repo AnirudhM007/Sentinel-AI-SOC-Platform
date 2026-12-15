@@ -1,11 +1,10 @@
-import os
 import json
 import uuid
 import asyncio
 from datetime import datetime
 from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.orm import Session
 from app.database import get_db, SessionLocal
 from app.models.investigation import Investigation
@@ -18,7 +17,6 @@ from app.reports.pdf_generator import generate_incident_pdf
 
 router = APIRouter(prefix="/investigations", tags=["Investigations"])
 
-PDF_STORAGE_DIR = os.path.join(os.getcwd(), "storage", "reports")
 
 def _run_graph_investigation(inv_id: str, title: str, events: List[Dict[str, Any]], alerts: List[Dict[str, Any]]) -> Dict[str, Any]:
     initial_state: AgentState = {
@@ -285,13 +283,10 @@ def export_investigation_pdf(investigation_id: str, db: Session = Depends(get_db
     if not report:
         raise HTTPException(status_code=400, detail="Report data is not yet generated for this investigation.")
 
-    pdf_path = os.path.join(PDF_STORAGE_DIR, f"{investigation_id}_report.pdf")
-    generate_incident_pdf(report, pdf_path)
-
-    return FileResponse(
-        path=pdf_path,
+    return Response(
+        content=generate_incident_pdf(report),
         media_type="application/pdf",
-        filename=f"SENTINEL_AI_Report_{investigation_id}.pdf"
+        headers={"Content-Disposition": f'attachment; filename="SENTINEL_AI_Report_{i.investigation_id}.pdf"'}
     )
 
 @router.get("/{investigation_id}/stream")

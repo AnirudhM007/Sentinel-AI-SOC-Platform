@@ -2,6 +2,10 @@ import os
 from pydantic_settings import BaseSettings
 from typing import Optional
 
+HOSTED = os.getenv("VERCEL_ENV") in {"production", "preview"} or (
+    os.getenv("VERCEL") == "1" and os.getenv("VERCEL_ENV") != "development"
+)
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = "SENTINEL AI"
     VERSION: str = "1.0.0"
@@ -25,7 +29,7 @@ class Settings(BaseSettings):
     MAX_INVESTIGATION_LOOPS: int = 2
     
     # Storage & Upload limits
-    MAX_UPLOAD_SIZE_MB: int = 10
+    MAX_UPLOAD_SIZE_MB: int = 4 if HOSTED else 10
     
     class Config:
         env_file = ".env"

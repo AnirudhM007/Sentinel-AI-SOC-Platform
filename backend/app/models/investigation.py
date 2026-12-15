@@ -1,8 +1,8 @@
 import datetime
 from sqlalchemy import Column, Integer, String, Text, DateTime
-from app.database import Base
+from app.database import Base, WorkspaceRecord
 
-class Investigation(Base):
+class Investigation(WorkspaceRecord, Base):
     __tablename__ = "investigations"
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)

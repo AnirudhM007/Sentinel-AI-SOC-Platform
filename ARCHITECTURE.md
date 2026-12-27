@@ -14,7 +14,7 @@ flowchart TD
         L3["Generic SIEM JSON / CSV"] --> NORM
         L4["Binary PCAP / PCAPNG Captures"] --> PCAP_DPI["PCAP DPI Engine (DNS, HTTP, TLS SNI, TCP/UDP)"]
         PCAP_DPI --> NORM
-        NORM --> DB[("SQLite Database\n(LogEvent Model)")]
+        NORM --> DB[("SQLite locally / PostgreSQL hosted\n(LogEvent Model)")]
     end
 
     subgraph DETECTION["2. Dual-Engine Threat Identification"]
@@ -105,20 +105,16 @@ class AgentState(TypedDict):
 4. **MITRE ATT&CK Mapping Agent (`mitre_agent.py`)**
    - **Role**: Behavior-to-technique correlation.
    - **Knowledge Base**: Curated local Enterprise matrix containing technique IDs, tactics, and detection patterns.
-   - **Safeguard**: Strict grounding prevents hallucination of non-existent technique IDs (e.g., `T1110.001 - Password Guessing`, `T1078 - Valid Accounts`, `T1548.003 - Sudo`, `T1071 - Application Layer Protocol`).
+   - **Review** the proposed technique IDs and supporting evidence against the original telemetry.
 
 5. **Incident Analysis Agent (`analysis_agent.py`)**
    - **Role**: Kill-chain reconstruction and scope evaluation.
    - **Output**: Determines attack progression (Initial Access -> Execution -> Privilege Escalation -> C2 Beaconing) and computes evidence-backed severity (`INFORMATIONAL`, `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`).
 
 6. **Validation & Fact-Check Agent (`validation_agent.py`)**
-   - **Role**: Anti-hallucination verification audit.
-   - **Verification Rules**:
-     1. Every referenced `event_id` must exist in the raw SQLite database.
-     2. Every referenced IP address must appear in the underlying telemetry.
-     3. MITRE techniques must be justified by matching evidence strings.
-     4. Severity ratings must align with deterministic policy rules.
-   - **State Loopback**: If ungrounded assertions are detected and `iteration_count < MAX_ITERATIONS`, routes the workflow back to `log_investigation` for re-analysis.
+   - The [validation node](backend/app/agents/validation_agent.py) checks alert and timeline event IDs against the events passed into the investigation.
+   - It flags technique mappings without supporting evidence and critical severity without a high or critical alert.
+   - If checks fail and another iteration is available, the graph returns to log investigation. Otherwise it records caveats. An analyst should still verify each conclusion.
 
 7. **Report Generation Agent (`report_agent.py`)**
    - **Role**: Structured incident synthesis across 14 enterprise sections.
@@ -156,7 +152,7 @@ Features with $Z_j > +2.0$ are surfaced in the UI as the primary contributing di
 
 ## 4. Binary PCAP / PCAPNG Deep Packet Inspection (DPI)
 
-SENTINEL AI incorporates a pure-Python binary packet capture parser ([pcap_parser.py](file:///d:/antigrav%20projects/New%20folder%20%282%29/sentinel-ai/backend/app/parsers/pcap_parser.py)) with zero C-library or driver dependencies:
+SENTINEL AI incorporates a pure-Python binary packet capture parser ([pcap_parser.py](backend/app/parsers/pcap_parser.py)) with zero C-library or driver dependencies:
 
 1. **Magic Header Autodetection**:
    - `0xa1b2c3d4` / `0xd4c3b2a1` (Classic PCAP, $\mu s$ timestamps)

@@ -1,10 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
-from app.database import engine, Base
-from app import models  # Does NOT overwrite 'app' symbol if we import fastapi_app explicitly
 from app.main import app as fastapi_app
 
-Base.metadata.create_all(bind=engine)
 client = TestClient(fastapi_app)
 
 def test_health_endpoint():
@@ -33,15 +30,18 @@ def test_scenario_loading_and_investigation_flow():
     assert load_resp.status_code == 200
     load_data = load_resp.json()
     assert load_data["status"] == "success"
-    assert load_data["result"]["events_ingested"] > 0
+    assert load_data["result"]["events_ingested"] == 14
     assert load_data["result"]["alerts_generated"] > 0
 
-    # 2. Verify Alerts created
+    # Select the alert from this import, independent of API ordering or ML scores.
+    ids = {item["alert_id"] for item in load_data["result"]["alerts_summary"]}
     alerts_resp = client.get("/api/alerts")
     assert alerts_resp.status_code == 200
-    alerts = alerts_resp.json()
-    assert len(alerts) > 0
-    target_alert = alerts[0]
+    alerts = {a["rule_id"]: a for a in alerts_resp.json() if a["alert_id"] in ids}
+    assert alerts["RULE-SSH-BRUTEFORCE"]["relevant_fields"]["failed_count"] == 11
+    target_alert = alerts["RULE-SUSP-AUTH-SUCCESS"]
+    assert target_alert["relevant_fields"]["username"] == "ubuntu"
+    assert target_alert["relevant_fields"]["prior_failed_count"] == 4
 
     # 3. Start Investigation via LangGraph
     inv_resp = client.post("/api/investigations/start", json={"alert_id": target_alert["alert_id"]})
@@ -62,3 +62,35 @@ def test_scenario_loading_and_investigation_flow():
     rep = report_resp.json()
     assert "executive_summary" in rep
     assert "mitre_attack_mappings" in rep
+
+    pdf = client.get(f"/api/investigations/{inv_id}/report/pdf")
+    assert pdf.status_code == 200
+    assert pdf.headers["content-type"] == "application/pdf"
+    assert pdf.content.startswith(b"%PDF-")
+    assert pdf.content.rstrip().endswith(b"%%EOF")
+
+
+@pytest.mark.parametrize(("scenario", "events", "expected_rule"), [
+    ("scenario_2", 9, "RULE-WIN-4625-BURST"),
+    ("scenario_3", 3, "RULE-ACCOUNT-CREATION"),
+    ("scenario_4", 10, "RULE-SUSP-NETWORK"),
+    ("scenario_5", 9, None),
+    ("scenario_6", 16, "RULE-SUSP-NETWORK"),
+])
+def test_sample_imports(scenario, events, expected_rule):
+    response = client.post(f"/api/scenarios/load/{scenario}")
+    assert response.status_code == 200
+    result = response.json()["result"]
+    assert result["events_ingested"] == events
+    if expected_rule is None:
+        # The benign sample can still produce a statistical outlier.
+        assert result["rule_alerts_count"] == 0
+        return
+    rules = set()
+    for alert in result["alerts_summary"]:
+        detail = client.get(f"/api/alerts/{alert['alert_id']}")
+        assert detail.status_code == 200
+        rules.add(detail.json()["rule_id"])
+    assert expected_rule in rules
+    if scenario == "scenario_2":
+        assert "RULE-SSH-BRUTEFORCE" not in rules

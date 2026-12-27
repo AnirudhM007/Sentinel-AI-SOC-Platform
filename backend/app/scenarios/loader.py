@@ -47,7 +47,7 @@ SCENARIOS_META = {
         "id": "scenario_5",
         "title": "Benign Operational Telemetry",
         "filename": "scenario_5_benign_traffic.log",
-        "description": "Expected routine system logons and maintenance cron scripts; baseline verification with zero malicious alerts.",
+        "description": "Routine logons and maintenance tasks. Compare the rule results with any statistical outliers.",
         "simulated": True,
         "category": "Benign Baseline"
     },

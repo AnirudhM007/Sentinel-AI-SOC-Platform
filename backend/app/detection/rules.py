@@ -25,10 +25,13 @@ class SSHBruteForceRule(DetectionRule):
 
     def evaluate(self, events: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         detections = []
-        # Filter for SSH / Auth failures
+        # Windows logon failures have their own rule. Event 4625 on its
+        # own does not identify SSH, even when many failures share an IP.
         fails = [
-            e for e in events 
-            if e.get("event_type") == "AUTH_FAILURE" and e.get("source_ip")
+            e for e in events
+            if e.get("event_type") == "AUTH_FAILURE"
+            and e.get("source_ip")
+            and str(e.get("event_id_native")) != "4625"
         ]
         
         # Group by source_ip

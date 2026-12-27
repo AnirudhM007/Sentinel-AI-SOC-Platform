@@ -1,95 +1,32 @@
-# Contributing to SENTINEL AI
+# Contributing to Sentinel AI
 
-Thank you for your interest in contributing to **SENTINEL AI**! We welcome improvements to agent behaviors, SIEM detection rules, ML anomaly models, and frontend features.
+Use a small, reproducible example to show what changed. Synthetic logs and expected outcomes make detection changes much easier to review.
 
----
+## Run the checks
 
-## Code of Conduct
-This project is dedicated to providing a harassment-free and productive experience for everyone. Please be respectful and collaborative.
+Fork the repository, clone your fork and create a branch. Follow the [local setup](README.md#without-docker) to install the dependencies. Run each check from the indicated directory.
 
----
+| Check | Directory | Command |
+| --- | --- | --- |
+| Backend on Windows | `backend` | `.\.venv\Scripts\python.exe -m pytest tests -q` |
+| Backend on macOS or Linux | `backend` | `.venv/bin/python -m pytest tests -q` |
+| Web build and types | `frontend` | `npm ci` then `npm run build` |
 
-## Development Setup
+The backend tests run against a temporary SQLite database with mock providers. They do not need a running server or API keys. To check just the sample imports and report export, replace `tests` with `tests/test_api.py`. The [CI workflow](.github/workflows/ci.yml) runs both jobs on pull requests to main.
 
-### 1. Prerequisites
-- Python 3.11+
-- Node.js 18+ (Node 20 recommended) and npm
-- Git
+## What to include
 
-### 2. Fork & Clone
-```bash
-git clone https://github.com/<your-username>/sentinel-ai.git
-cd sentinel-ai
-```
+- **Bug report.** Give your OS, Python and Node versions, steps, expected result and actual result. Include a sample name or a minimal synthetic fixture. Remove credentials, real customer data and private network details.
+- **Detection or parser change.** Add a positive example and a normal or unrelated example that should stay quiet. Assert the rule ID and relevant evidence. Avoid relying on alert order or exact anomaly scores. See [detection tests](backend/tests/test_detection.py) and [parser tests](backend/tests/test_parsers.py).
+- **Investigation change.** Keep evidence tied to source events. Exercise the default mock path and document any new data sent to external services.
+- **Interface change.** Check a narrow screen, keyboard navigation, and empty, loading and error states. Include a screenshot using synthetic data when useful.
 
-### 3. Backend Setup
-```bash
-cd backend
-python -m venv venv
+## Small tasks to start with
 
-# Linux/macOS
-source venv/bin/activate
-# Windows PowerShell
-.\venv\Scripts\Activate.ps1
+1. Add a parser fixture with a missing optional Windows CSV field and document the expected normalized value.
+2. Test a PDF request for an unknown investigation ID and assert the API returns 404.
+3. Try a fresh setup on a different OS and report the first instruction that needs clarification.
 
-pip install -r requirements.txt
-python -m pytest tests -v
-python run_backend.py
-```
-Backend will be live on `http://127.0.0.1:8008`.
+## Submit a change
 
-### 4. Frontend Setup
-```bash
-cd ../frontend
-npm install
-npm run build
-npm run dev
-```
-Frontend will be live on `http://localhost:5173`.
-
----
-
-## Guidelines for Contributions
-
-### Detection Rules (`backend/app/detection/rules.py`)
-- Every new rule must inherit from `DetectionRule`.
-- Rules must specify `rule_id`, `name`, `default_severity`, and `description`.
-- Return structured alert dictionaries with `confidence`, `triggering_event_ids`, and `relevant_fields`.
-- Add a corresponding test case in `backend/tests/test_detection.py`.
-
-### LangGraph Agents (`backend/app/agents/`)
-- Agent nodes must consume and return updates to `AgentState`.
-- Do not make uncontrolled external API calls; use the modular `llm_provider` or `threat_intel_service`.
-- Any referenced entities must be grounded in underlying SQLite telemetry.
-
-### Frontend UI (`frontend/src/`)
-- Strictly preserve the **Retro Neubrutalism** styling philosophy:
-  - Solid 2px or 4px black borders (`border-2 border-black`).
-  - Hard unblurred drop shadows (`shadow-[4px_4px_0px_0px_#000000]`).
-  - Monospace font for telemetry, metrics, and technical labels (`font-mono`).
-  - High-contrast cyber palette: Neon Lime (`#bef264`), Cyan (`#67e8f9`), Amber (`#fde047`), Coral/Red (`#ef4444`), Purple (`#c084fc`).
-  - Tactile button press effects (`active:translate-x-[2px] active:translate-y-[2px]`).
-
----
-
-## Running the Automated Test Suite
-
-Before opening a pull request, verify that both the backend tests and frontend production builds pass without errors:
-
-```bash
-# 1. Backend tests
-cd backend
-python -m pytest tests -v
-
-# 2. Frontend build
-cd ../frontend
-npm run build
-```
-
----
-
-## Submitting a Pull Request
-1. Create a feature branch: `git checkout -b feat/your-feature-name`
-2. Commit changes with clear messages: `git commit -m "feat(detection): add kerberoasting event rule"`
-3. Push to your fork: `git push origin feat/your-feature-name`
-4. Open a Pull Request against `main`.
+Keep each pull request focused on one behavior. Explain how to reproduce the issue, summarize your fix and list the checks you ran. Target `main`. Be respectful in issues and reviews.
